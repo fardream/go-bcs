@@ -204,8 +204,10 @@ func (d *Decoder) decodeString(v reflect.Value) (int, error) {
 
 		tmp = append(tmp, make([]byte, chunkSize))
 
-		// Read the chunk
-		read, err := d.reader.Read(tmp[len(tmp)-1])
+		// Read the chunk fully: io.Reader.Read may return fewer than len(chunk)
+		// bytes for a valid reader (streams, bufio boundaries), and treating a
+		// short read as a filled chunk splices zero bytes into the result.
+		read, err := io.ReadFull(d.reader, tmp[len(tmp)-1])
 		totalRead += read
 
 		if err != nil {
@@ -331,8 +333,10 @@ func (d *Decoder) decodeByteSlice(v reflect.Value) (int, error) {
 
 		tmp = append(tmp, make([]byte, chunkSize))
 
-		// Read the chunk
-		read, err := d.reader.Read(tmp[len(tmp)-1])
+		// Read the chunk fully: io.Reader.Read may return fewer than len(chunk)
+		// bytes for a valid reader (streams, bufio boundaries), and treating a
+		// short read as a filled chunk splices zero bytes into the result.
+		read, err := io.ReadFull(d.reader, tmp[len(tmp)-1])
 		totalRead += read
 
 		if err != nil {
